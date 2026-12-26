@@ -1,0 +1,56 @@
+#!/bin/sh
+# Pentad Ring: starts the ring's service and talks to it.
+set -eu
+
+usage() {
+    cat <<'TEXT'
+Usage: pentad-ring <command>
+
+  run       start the service (from your compositor's autostart)
+  open      open the ring to be clicked; again closes it
+  press     the ring's key went down: hold, move, let go
+  release   the ring's key went up
+  close     close the ring
+  status    "ok", or what is wrong with ring.json
+  edit      create ring.json if there is none, and open it in your editor
+  help      this text
+TEXT
+}
+
+self=$(readlink -f -- "$0")
+root=$(dirname -- "$(dirname -- "$self")")
+if [ -n "${PENTAD_RING_SHELL:-}" ]; then
+    shell=$PENTAD_RING_SHELL
+elif [ -f "$root/share/pentad-ring/shell/shell.qml" ]; then
+    shell=$root/share/pentad-ring/shell
+else
+    shell=$root/shell
+fi
+config=${PENTAD_RING_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/pentad-ring/ring.json}
+
+quickshell() {
+    for name in qs quickshell; do
+        if command -v "$name" >/dev/null 2>&1; then
+            exec "$name" -p "$shell" "$@"
+        fi
+    done
+    echo "pentad-ring: Quickshell is not installed (https://quickshell.org)" >&2
+    exit 127
+}
+
+case ${1:-help} in
+    # The ring's own commands may call pentad-ring, wherever it is installed.
+    run) PATH=$PATH:$(dirname -- "$self") && export PATH && quickshell --no-duplicate ;;
+    open | press | release | close | status) quickshell ipc call ring "$1" ;;
+    edit)
+        if [ ! -e "$config" ]; then
+            mkdir -p -- "$(dirname -- "$config")"
+            cp -- "$shell/ring.default.json" "$config"
+            # A running service starts to watch the new file; without one there is nothing to tell.
+            (quickshell ipc call ring reload) >/dev/null 2>&1 || true
+        fi
+        exec xdg-open "$config"
+        ;;
+    help | -h | --help) usage ;;
+    *) usage >&2; exit 2 ;;
+esac

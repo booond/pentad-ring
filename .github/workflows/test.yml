@@ -1,0 +1,15 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: make test
+      - run: sh -n bin/pentad-ring
+      - run: make install PREFIX=/usr DESTDIR="$RUNNER_TEMP/pkg" && "$RUNNER_TEMP/pkg/usr/bin/pentad-ring" help

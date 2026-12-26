@@ -1,0 +1,12 @@
+Pentad Ring - attribution and source notice
+
+Pentad Ring is taken from the ring menu of Pentad (https://github.com/maxxxbond/pentad), written by
+Maksym Bondarenko (maxxxbond) and the Pentad contributors. Source baseline: commit
+426beff61dbf4f8ca506a044f932039ce1f5e698. See docs/PROVENANCE.md for what came from where.
+Licensed under GPL-3.0-only (LICENSE). The Pentad marks are covered by TRADEMARK.md.
+
+shell/icons/ holds symbolic icons from Pentad. Most are Material Symbols by Google, licensed under
+Apache-2.0 (LICENSES/material-symbols-Apache-2.0.txt); some have a fill class or colour added so they
+can be tinted. power.svg and translate.svg are Pentad's own drawings.
+
+Quickshell and Qt are separate programs with their own licenses and are not included here.

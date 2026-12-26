@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "look": { "appearance": "dark", "accent": "#7F9BB3", "reducedMotion": false },
+  "slots": [
+    { "kind": "app", "id": "firefox.desktop" },
+    { "kind": "group", "label": "Edit", "icon": "text", "items": [
+      { "kind": "keys", "combo": "Ctrl+Z", "label": "Undo" },
+      { "kind": "keys", "combo": "Ctrl+C", "label": "Copy" },
+      { "kind": "keys", "combo": "Ctrl+V", "label": "Paste" }
+    ] },
+    { "kind": "command", "command": "grim -g \"$(slurp)\" - | wl-copy", "label": "Copy an area", "icon": "capture" },
+    null,
+    { "kind": "command", "command": "foot", "label": "Terminal", "icon": "code" }
+  ]
+}
