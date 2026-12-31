@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.theme
 import qs.ring
 import "logic/ring.mjs" as Ring
+import "logic/interaction-v1.mjs" as Geometry
 
 // The Ring over the focused output, centred where the pointer is (ring/RingView.qml).
 //
@@ -22,6 +23,7 @@ PanelWindow {
     // Where the pointer was when the ring opened, and the ring's centre (pulled in from the edges).
     property point origin: Qt.point(0, 0)
     property point centre: Qt.point(0, 0)
+    property real geometryScale: 1
     property bool placed: false
     // The ring is in the middle of the screen only because nobody said where the pointer is; the
     // first pointer move takes it there.
@@ -63,7 +65,8 @@ PanelWindow {
         window.placed = true;
     }
     function settle() {
-        const centre = Ring.centreFor(window.origin.x, window.origin.y, window.width, window.height);
+        window.geometryScale = Geometry.geometryScaleFor(window.width, window.height);
+        const centre = Ring.centreFor(window.origin.x, window.origin.y, window.width, window.height, window.geometryScale);
         window.centre = Qt.point(centre.x, centre.y);
         window.armed = centre.x === Math.round(window.origin.x) && centre.y === Math.round(window.origin.y);
     }
@@ -87,7 +90,7 @@ PanelWindow {
             window.armed = true;
         }
         const previous = window.choice;
-        const next = Ring.pick(x - window.centre.x, y - window.centre.y, window.slots, previous.group);
+        const next = Ring.pick((x - window.centre.x) / window.geometryScale, (y - window.centre.y) / window.geometryScale, window.slots, previous.group);
         // Motion within one piece does not change the view's selection.
         if (next.slot !== previous.slot || next.sub !== previous.sub || next.group !== previous.group)
             window.choice = next;
@@ -257,6 +260,7 @@ PanelWindow {
         y: Math.round(window.centre.y - height / 2)
         visible: window.placed
         viewport: Qt.rect(-view.x, -view.y, window.width, window.height)
+        geometryScale: window.geometryScale
         slots: window.slots
         sendsKeys: window.ring.sendsKeys
         choice: window.choice

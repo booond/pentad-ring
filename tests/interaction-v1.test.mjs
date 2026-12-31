@@ -55,3 +55,31 @@ test('label layout fits the visible viewport and keeps an available anchor', () 
   const dy=Math.max(box.y-edge.y,0,edge.y-box.y-box.height);
   assert.ok(dx*dx+dy*dy>=180*180);
 });
+
+test('adaptive geometry fits small logical outputs and preserves the 1:1 menu', () => {
+  for (const [width,height] of [[1920,1080],[1536,864],[960,540],[368,368],[320,200],[360,800],[800,320],[220,220]]) {
+    const scale=Interaction.geometryScaleFor(width,height);
+    assert.ok(scale>0 && scale<=1);
+    if(Math.min(width,height)>=368)assert.equal(scale,1);
+    for(const [x,y] of [[0,0],[width-1,0],[0,height-1],[width-1,height-1],[width/2,height/2]]) {
+      const centre=Interaction.centreFor(x,y,width,height,scale);
+      const reach=(Interaction.GEOMETRY.subOuter+Interaction.GEOMETRY.lift)*scale;
+      assert.ok(centre.x>=reach && centre.y>=reach && centre.x+reach<=width && centre.y+reach<=height);
+      if(scale===1)assert.deepEqual(centre,Interaction.centreFor(x,y,width,height));
+    }
+    const slots=Array.from({length:8},(_,i)=>({kind:'group',items:[{kind:'command',command:'fixture'},{kind:'command',command:'fixture2'}]}));
+    for(let i=0;i<8;i++){
+      const angle=Interaction.slotAngle(i);
+      for(const radius of [10,76,112,150,260]) {
+        const dx=radius*Math.cos(angle),dy=radius*Math.sin(angle);
+        assert.deepEqual(Interaction.pick(dx*scale/scale,dy*scale/scale,slots,-1),Interaction.pick(dx,dy,slots,-1));
+      }
+      for(let j=0;j<2;j++){
+        const a=Interaction.subAngle(i,j,2),x=148*Math.cos(a),y=148*Math.sin(a);
+        assert.deepEqual(Interaction.pick(x*scale/scale,y*scale/scale,slots,i),Interaction.pick(x,y,slots,i));
+      }
+    }
+  }
+  assert.equal(Interaction.geometryScaleFor(0,200),1);
+  assert.equal(Interaction.geometryScaleFor(NaN,200),1);
+});

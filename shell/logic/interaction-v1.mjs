@@ -167,10 +167,18 @@ export function chosen(choice, slots) {
   return choice.sub >= 0 && choice.sub < item.items.length ? item.items[choice.sub] : null;
 }
 
+// Reduce the visual geometry only on constrained logical outputs. Leave the
+// normal 1:1 menu and its muscle-memory directions unchanged.
+export function geometryScaleFor(width, height) {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return 1;
+  const diameter = 2 * GEOMETRY.subOuter;
+  return Math.min(1, Math.max(1, width - 16) / diameter, Math.max(1, height - 16) / diameter);
+}
+
 // Where the ring's centre goes so the whole ring, with an open group, stays on a screen of
 // `width` x `height`: the pointer's place, pulled in from the edges.
-export function centreFor(x, y, width, height) {
-  const margin = GEOMETRY.subOuter + 8;
+export function centreFor(x, y, width, height, scale = 1) {
+  const margin = GEOMETRY.subOuter * scale + 8;
   const fit = function(value, size) {
     return size < margin * 2 ? size / 2 : Math.max(margin, Math.min(size - margin, value));
   };
