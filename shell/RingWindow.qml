@@ -86,7 +86,11 @@ PanelWindow {
                 return;
             window.armed = true;
         }
-        window.choice = Ring.pick(x - window.centre.x, y - window.centre.y, window.slots, window.choice.group);
+        const previous = window.choice;
+        const next = Ring.pick(x - window.centre.x, y - window.centre.y, window.slots, previous.group);
+        // Motion within one piece does not change the view's selection.
+        if (next.slot !== previous.slot || next.sub !== previous.sub || next.group !== previous.group)
+            window.choice = next;
     }
     function fire(item) {
         if (window.fired)

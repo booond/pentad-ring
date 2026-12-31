@@ -110,3 +110,14 @@ test('keys to press become modifiers and a key code', () => {
   assert.deepEqual(sendKeys('Alt+F4'), { mods: 'ALT', key: 'code:70' });
   for (const combo of ['', 'T', 'Super', 'Super+NoSuchKey']) assert.equal(sendKeys(combo), null, combo);
 });
+
+test('pointer jitter in a piece preserves all three choice coordinates', () => {
+  const centre = pick(0, 0, DEFAULT_SLOTS, -1);
+  const a = pick(0, -70, DEFAULT_SLOTS, -1);
+  for (let dx = -10; dx <= 10; dx++) {
+    for (let dy = -100; dy <= -60; dy += 5)
+      assert.deepEqual(pick(dx, dy, DEFAULT_SLOTS, a.group), a);
+  }
+  assert.notDeepEqual(a, centre);
+  assert.deepEqual(pick(1, 1, DEFAULT_SLOTS, -1), centre);
+});
