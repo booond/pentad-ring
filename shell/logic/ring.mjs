@@ -152,6 +152,52 @@ export function describe(item, sendsKeys) {
   return { label: item.label || 'Group', icon: iconFile(item.icon, 'apps'), ready: item.items.length > 0 };
 }
 
+// Keyboard traversal follows runnable pieces, without moving the user's fixed
+// compass slots. Groups with no available children are not keyboard destinations.
+function keyboardReady(item, sendsKeys) {
+  return !!item && (item.kind === 'group'
+    ? item.items.some(child => describe(child, sendsKeys).ready)
+    : describe(item, sendsKeys).ready);
+}
+
+function keyboardIndex(items, current, by, sendsKeys) {
+  const count = items.length;
+  if (!count) return -1;
+  const direction = by < 0 ? -1 : 1;
+  const start = current >= 0 && current < count ? current : (direction > 0 ? -1 : 0);
+  for (let offset = 1; offset <= count; offset++) {
+    const index = (start + direction * offset + count) % count;
+    if (keyboardReady(items[index], sendsKeys)) return index;
+  }
+  return -1;
+}
+
+export function keyboardStep(choice, slots, by, sendsKeys) {
+  const group = slots[choice.group];
+  if (choice.sub >= 0 && group && group.kind === 'group') {
+    const sub = keyboardIndex(group.items, choice.sub, by, sendsKeys);
+    if (sub >= 0) return { slot: choice.group, sub, group: choice.group };
+  }
+  const slot = keyboardIndex(slots, choice.slot, by, sendsKeys);
+  return slot < 0 ? { slot: -1, sub: -1, group: -1 }
+    : { slot, sub: -1, group: slots[slot].kind === 'group' ? slot : -1 };
+}
+
+export function keyboardEnterGroup(choice, slots, sendsKeys) {
+  const group = slots[choice.group];
+  if (choice.sub >= 0 || !group || group.kind !== 'group') return choice;
+  const sub = keyboardIndex(group.items, -1, 1, sendsKeys);
+  return sub < 0 ? choice : { slot: choice.group, sub, group: choice.group };
+}
+
+export function keyboardBack(choice, slots) {
+  const group = slots[choice.group];
+  if (choice.sub < 0) return choice;
+  return group && group.kind === 'group'
+    ? { slot: choice.group, sub: -1, group: choice.group }
+    : { slot: -1, sub: -1, group: -1 };
+}
+
 // ---- geometry ----
 
 export function slotAngle(index) {
