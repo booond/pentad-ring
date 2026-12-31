@@ -16,6 +16,7 @@ Item {
     // { slot, sub, group } as Geometry.pick returns it.
     property var choice: ({ slot: -1, sub: -1, group: -1 })
     property point centre: Qt.point(width / 2, height / 2)
+    property rect viewport: Qt.rect(0, 0, width, height)
     // False while the ring is closed: pieces shrink towards the centre and fade.
     property bool shown: true
     // The choice that just ran, as { slot, sub }; its piece flashes.
@@ -237,17 +238,25 @@ Item {
     // The name of the choice.
     Rectangle {
         id: label
-        visible: root.shown && !!root.named
-        readonly property string side: root.labelPlace.side
-        x: Math.round(root.centre.x + root.labelPlace.x - (side === 'left' ? width : side === 'right' ? 0 : width / 2))
-        y: Math.round(root.centre.y + root.labelPlace.y - (side === 'above' ? height : side === 'below' ? 0 : height / 2))
-        width: name.implicitWidth + 2 * (Metrics.space3 + 2)
-        height: Metrics.space6
+        visible: root.shown && !!root.named && width > 0 && height > 0
+        readonly property real horizontalPadding: Metrics.space3 + 2
+        readonly property var layout: Geometry.labelLayout(root.centre, root.labelPlace,
+            root.openGroup >= 0 ? root.geometry.subOuter : root.geometry.outer,
+            name.implicitWidth + 2 * horizontalPadding, Metrics.space6, root.viewport)
+        x: layout.x
+        y: layout.y
+        width: layout.width
+        height: layout.height
+        clip: true
         radius: Metrics.radiusPill
         color: Theme.tokens.surface
         Text {
             id: name
             anchors.centerIn: parent
+            width: Math.max(0, label.width - 2 * label.horizontalPadding)
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            wrapMode: Text.NoWrap
             // Names come from the person's file and from desktop entries: never read them as markup.
             textFormat: Text.PlainText
             text: root.named ? root.look(root.named).label : ''

@@ -187,3 +187,62 @@ export function labelPlace(angle, outerRadius) {
   return { x: radius * cos, y: radius * sin, side: side };
 }
 
+
+
+// Fit a one-line label to an actual viewport in the view's coordinates.
+// Keep its original anchor when it fits; near an edge, prefer the closest
+// visible placement outside the ring. On a constrained viewport the least
+// obstructing placement wins. Neither host needs a separate layout algorithm.
+export function labelLayout(centre, place, outerRadius, desiredWidth, desiredHeight, viewport) {
+  const pad = 4;
+  const maxWidth = 360;
+  if (![viewport.x, viewport.y, viewport.width, viewport.height, desiredWidth, desiredHeight].every(Number.isFinite))
+    return { x: 0, y: 0, width: 0, height: 0 };
+  const minX = Math.ceil(viewport.x + pad), minY = Math.ceil(viewport.y + pad);
+  const endX = Math.floor(viewport.x + viewport.width - pad), endY = Math.floor(viewport.y + viewport.height - pad);
+  const width = Math.max(0, Math.min(Math.ceil(desiredWidth), maxWidth, endX - minX));
+  const height = Math.max(0, Math.min(Math.ceil(desiredHeight), endY - minY));
+  if (!width || !height) return { x: 0, y: 0, width: 0, height: 0 };
+
+  const maxX = endX - width, maxY = endY - height;
+  const clamp = (x, y) => ({
+    x: Math.max(minX, Math.min(maxX, Math.round(x))),
+    y: Math.max(minY, Math.min(maxY, Math.round(y)))
+  });
+  const cx = centre.x, cy = centre.y;
+  const preferred = {
+    x: Math.round(cx + place.x - (place.side === 'left' ? width : place.side === 'right' ? 0 : width / 2)),
+    y: Math.round(cy + place.y - (place.side === 'above' ? height : place.side === 'below' ? 0 : height / 2))
+  };
+  const first = clamp(preferred.x, preferred.y);
+  if (first.x === preferred.x && first.y === preferred.y)
+    return { x: first.x, y: first.y, width, height };
+
+  const distanceFromRing = pos => {
+    const dx = Math.max(pos.x - cx, 0, cx - (pos.x + width));
+    const dy = Math.max(pos.y - cy, 0, cy - (pos.y + height));
+    return dx * dx + dy * dy;
+  };
+  const radius = outerRadius + GEOMETRY.labelGap;
+  const safe = (outerRadius + pad) * (outerRadius + pad);
+  const candidates = [
+    first,
+    clamp(cx + radius, cy + place.y - height / 2),
+    clamp(cx - radius - width, cy + place.y - height / 2),
+    clamp(cx + place.x - width / 2, cy - radius - height),
+    clamp(cx + place.x - width / 2, cy + radius)
+  ];
+  let best = first, bestDistance = distanceFromRing(first), bestMove = Infinity;
+  for (const candidate of candidates) {
+    const distance = distanceFromRing(candidate);
+    const dx = candidate.x - preferred.x, dy = candidate.y - preferred.y;
+    const move = dx * dx + dy * dy;
+    const clear = distance >= safe, bestClear = bestDistance >= safe;
+    if ((clear && !bestClear) || (clear === bestClear && (clear ? move < bestMove : (distance > bestDistance || (distance === bestDistance && move < bestMove))))) {
+      best = candidate;
+      bestDistance = distance;
+      bestMove = move;
+    }
+  }
+  return { x: best.x, y: best.y, width, height };
+}

@@ -256,6 +256,7 @@ PanelWindow {
         x: Math.round(window.centre.x - width / 2)
         y: Math.round(window.centre.y - height / 2)
         visible: window.placed
+        viewport: Qt.rect(-view.x, -view.y, window.width, window.height)
         slots: window.slots
         sendsKeys: window.ring.sendsKeys
         choice: window.choice

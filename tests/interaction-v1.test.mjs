@@ -22,3 +22,36 @@ test('host supplies readiness, independent of geometry or action kind', () => {
   assert.deepEqual(Interaction.keyboardEnterGroup({slot:2,sub:-1,group:2},items,ready),{slot:2,sub:1,group:2});
   assert.deepEqual(Interaction.keyboardStep(none,items,1,()=>false),none);
 });
+
+test('label layout fits the visible viewport and keeps an available anchor', () => {
+  const centre={x:500,y:400},viewport={x:0,y:0,width:1000,height:800};
+  for(let i=0;i<8;i++){
+    const place=Interaction.labelPlace(Interaction.slotAngle(i),176);
+    const expected={
+      x:Math.round(centre.x+place.x-(place.side==='left'?160:place.side==='right'?0:80)),
+      y:Math.round(centre.y+place.y-(place.side==='above'?32:place.side==='below'?0:16)),
+      width:160,height:32
+    };
+    assert.deepEqual(Interaction.labelLayout(centre,place,176,160,32,viewport),expected);
+  }
+  for(const [w,h] of [[320,200],[360,800],[800,360],[1280,720],[1920,1080]]){
+    const viewport={x:-0.75,y:0.25,width:w,height:h};
+    for(const [x,y] of [[0,0],[w-1,0],[0,h-1],[w-1,h-1],[w/2,h/2]]){
+      const centre=Interaction.centreFor(x,y,w,h);
+      for(const radius of [112,176])for(let i=0;i<32;i++)for(const desired of [80,160,360,600]){
+        const place=Interaction.labelPlace(i*Math.PI/16,radius);
+        const box=Interaction.labelLayout(centre,place,radius,desired,32,viewport);
+        assert.ok(box.width<=360 && box.width<=desired && box.height===32);
+        assert.ok(box.x>=viewport.x+4 && box.y>=viewport.y+4);
+        assert.ok(box.x+box.width<=viewport.x+w-4 && box.y+box.height<=viewport.y+h-4);
+      }
+    }
+  }
+  assert.deepEqual(Interaction.labelLayout(centre,{x:0,y:0,side:'above'},112,600,32,{x:0,y:0,width:0,height:0}),{x:0,y:0,width:0,height:0});
+  // A label pointing right near the right edge can flip to a clear position.
+  const edge={x:816,y:400};
+  const box=Interaction.labelLayout(edge,Interaction.labelPlace(0,176),176,340,32,viewport);
+  const dx=Math.max(box.x-edge.x,0,edge.x-box.x-box.width);
+  const dy=Math.max(box.y-edge.y,0,edge.y-box.y-box.height);
+  assert.ok(dx*dx+dy*dy>=180*180);
+});
